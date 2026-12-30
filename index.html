@@ -17,7 +17,7 @@
 <h2>Welcome</h2><p class="muted">Create your tutor account or sign in to access your private records.</p>
 <div class="tabs"><button id="showLogin" class="active" type="button">Sign in</button><button id="showSignup" class="secondary" type="button">Create account</button></div>
 <form id="authForm"><label>Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"><label>Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button id="authSubmit">Sign in</button></form>
-<p><button id="forgotPassword" class="secondary" type="button" style="width:auto">Forgot password?</button></p><form id="resetPasswordForm" class="hidden"><h3>Choose a new password</h3><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button type="submit">Update password</button></form><div id="authMessage" class="message hidden" role="status"></div>
+<p><button id="forgotPassword" class="secondary" type="button" style="width:auto" onclick="window.handleForgotPassword(event)">Forgot password?</button></p><form id="resetPasswordForm" class="hidden"><h3>Choose a new password</h3><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button type="submit">Update password</button></form><div id="authMessage" class="message hidden" role="status"></div>
 <p class="muted">Your data is private to your account. Use a strong password and keep it confidential.</p>
 </section>
 <section id="appPanel" class="hidden">
@@ -67,7 +67,40 @@ $('authForm').onsubmit=async e=>{e.preventDefault();clearMessage('authMessage');
 $('logoutBtn').onclick=async()=>{await supabase.auth.signOut();students=[];fees=[];attendance=[];showAuth()};
 function addCell(row,value){const td=document.createElement('td');td.textContent=value??'';row.appendChild(td);return td}
 function escapeHtml(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
-function printReceipt(payment){const student=students.find(s=>s.id===payment.student_id);if(!student){message('appMessage','Student record not found for this payment.',true);return}const receiptNo='STM-'+String(payment.id||'').replace(/-/g,'').slice(0,10).toUpperCase();const win=window.open('','_blank','width=760,height=820');if(!win){message('appMessage','Please allow pop-ups for this site to print the receipt.',true);return}const month=payment.payment_month?new Date(payment.payment_month+'T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}):'Not specified';const content='<!doctype html><html><head><meta charset="utf-8"><title>Fee receipt '+escapeHtml(receiptNo)+'</title><style>body{font-family:Arial,sans-serif;color:#172033;margin:40px}.receipt{max-width:650px;margin:auto;border:1px solid #cbd5e1;padding:32px;border-radius:12px}.brand{text-align:center;border-bottom:2px solid #244f8d;padding-bottom:18px}.brand h1{margin:0;color:#244f8d}.meta{display:flex;justify-content:space-between;gap:20px;margin:24px 0}.line{padding:12px 0;border-bottom:1px solid #e2e8f0}.amount{font-size:24px;font-weight:bold;color:#166534}.foot{margin-top:30px;color:#64748b;font-size:12px}@media print{body{margin:0}.receipt{border:0}}</style></head><body><main class="receipt"><header class="brand"><h1>Smart Tuition Manager</h1><p>FEE PAYMENT RECEIPT</p></header><div class="meta"><div><b>Receipt No.</b><br>'+escapeHtml(receiptNo)+'</div><div><b>Payment date</b><br>'+escapeHtml(payment.payment_date)+'</div></div><div class="line"><b>Received from</b><br>'+escapeHtml(student.full_name)+'</div><div class="line"><b>Class / batch</b><br>'+escapeHtml(student.class_name||'—')+'</div><div class="line"><b>Fee for</b><br>'+escapeHtml(month)+'</div><div class="line"><b>Payment note</b><br>'+escapeHtml(payment.note||'—')+'</div><div class="line"><b>Amount received</b><p class="amount">'+escapeHtml(money(payment.amount))+'</p></div><p>Received with thanks.</p><footer class="foot">This receipt was generated electronically by Smart Tuition Manager.</footer></main></body></html>';win.document.open();win.document.write(content);win.document.close();win.focus();win.print()}
+function printReceipt(payment){const student=students.find(s=>s.id===payment.student_id);if(!student){message('appMessage','Student record not found for this payment.',true);return}const receiptNo='STM-'+String(payment.id||'').replace(/-/g,'').slice(0,10).toUpperCase();const win=window.open('','_blank','width=760,height=820');if(!win){message('appMessage','Please allow pop-ups for this site to print the receipt.',true);return}const month=payment.payment_month?new Date(payment.payment_month+'T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}):'Not specified';const content='<!doctype html><html><head><meta charset="utf-8"><title>Fee receipt '+escapeHtml(receiptNo)+'</title><style>body{font-family:Arial,sans-serif;color:#172033;margin:40px}.receipt{max-width:650px;margin:auto;border:1px solid #cbd5e1;padding:32px;border-radius:12px}.brand{text-align:center;border-bottom:2px solid #244f8d;padding-bottom:18px}.brand h1{margin:0;color:#244f8d}.meta{display:flex;justify-content:space-between;gap:20px;margin:24px 0}.line{padding:12px 0;border-bottom:1px solid #e2e8f0}.amount{font-size:24px;font-weight:bold;color:#166534}.foot{margin-top:30px;color:#64748b;font-size:12px}@media print{body{margin:0}.receipt{border:0}}</style></head><body><main class="receipt"><header class="brand"><h1>Smart Tuition Manager</h1><p>FEE PAYMENT RECEIPT</p></header><div class="meta"><div><b>Receipt No.</b><br>'+escapeHtml(receiptNo)+'</div><div><b>Payment date</b><br>'+escapeHtml(payment.payment_date)+'</div></div><div class="line"><b>Received from</b><br>'+escapeHtml(student.full_name)+'</div><div class="line"><b>Class / batch</b><br>'+escapeHtml(student.class_name||'—')+'</div><div class="line"><b>Fee for</b><br>'+escapeHtml(month)+'</div><div class="line"><b>Payment note</b><br>'+escapeHtml(payment.note||'—')+'</div><div class="line"><b>Amount received</b><p class="amount">'+escapeHtml(money(payment.amount))+'</p></div><p>Received with thanks.</p><footer class="foot">This receipt was generated electronically by Smart Tuition Manager.</footer></main><script>
+window.handleForgotPassword = async function(event) {
+  event.preventDefault();
+  const emailField = document.getElementById('email');
+  const messageBox = document.getElementById('authMessage');
+  const show = (text, error) => {
+    messageBox.textContent = text;
+    messageBox.classList.remove('hidden','error');
+    if (error) messageBox.classList.add('error');
+  };
+  const email = (emailField.value || '').trim();
+  if (!email) {
+    show('Please enter your registered email address above, then click Forgot password again.', true);
+    emailField.focus();
+    return;
+  }
+  const button = document.getElementById('forgotPassword');
+  button.disabled = true;
+  button.textContent = 'Sending reset link…';
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const client = createClient('https://xvmzdrkdqzqkwuukqgfe.supabase.co','sb_publishable_Vxdc_T-t_ET1tFflDsXiSw_yGzcBkW8');
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw error;
+    show('If an account exists for this email, a password reset link has been requested. Please check your inbox and spam folder.', false);
+  } catch (err) {
+    show('Could not request a reset link: ' + (err && err.message ? err.message : 'Please try again.'), true);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Forgot password?';
+  }
+};
+</script>
+</body></html>';win.document.open();win.document.write(content);win.document.close();win.focus();win.print()}
 function addEmpty(tbody,cols,text){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=cols;td.className='empty';td.textContent=text;tr.appendChild(td);tbody.appendChild(tr)}
 function fillSelect(id){const sel=$(id);sel.replaceChildren();if(!students.length){const o=document.createElement('option');o.value='';o.textContent='Add a student first';sel.appendChild(o);return}for(const s of students){const o=document.createElement('option');o.value=s.id;o.textContent=s.full_name;sel.appendChild(o)}}
 function renderBusinessDashboard(){
