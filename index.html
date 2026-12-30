@@ -161,7 +161,7 @@ window.handleForgotPassword = async function(event) {
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     const client = createClient('https://xvmzdrkdqzqkwuukqgfe.supabase.co','sb_publishable_Vxdc_T-t_ET1tFflDsXiSw_yGzcBkW8');
-    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: 'https://smart-tuition-manager-production.up.railway.app' });
     if (error) throw error;
     show('If an account exists for this email, a password reset link has been requested. Please check your inbox and spam folder.', false);
   } catch (err) {
