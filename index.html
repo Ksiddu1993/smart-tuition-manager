@@ -23,7 +23,7 @@
 <header class="hero"><div><h1>Smart Tuition Manager</h1><p>Student records, attendance and fee tracking — in one simple place.</p></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button id="installAppBtn" class="tag" type="button" hidden>Install app</button><span class="tag">Your tuition centre dashboard</span></div></header>
 <section id="authPanel" class="auth">
 <h2>Welcome</h2><p class="muted">Create your tutor account or sign in to access your private records.</p>
-<div class="tabs"><button id="showLogin" class="active" type="button">Sign in</button><button id="showSignup" class="secondary" type="button">Create account</button></div>
+<div class="tabs"><button id="showLogin" class="active" type="button" onclick="window.setAuthMode('login')">Sign in</button><button id="showSignup" class="secondary" type="button" onclick="window.setAuthMode('signup')">Create account</button></div>
 <form id="authForm"><label>Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"><label>Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button id="authSubmit">Sign in</button></form>
 <p><button id="forgotPassword" class="secondary" type="button" style="width:auto" onclick="window.handleForgotPassword(event)">Forgot password?</button></p><form id="resetPasswordForm" class="hidden"><h3>Choose a new password</h3><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button type="submit">Update password</button></form><div id="authMessage" class="message hidden" role="status"></div>
 <p class="muted">Your data is private to your account. Use a strong password and keep it confidential.</p>
@@ -52,27 +52,43 @@
 <p class="notice"><b>Privacy reminder:</b> Only enter information you are authorized to manage. Sign out on shared devices. Export backups securely. This is an early release; review local privacy and record-keeping requirements before using it for a large tuition business.</p>
 </section>
 </main>
+<script>
+window.authMode = 'login';
+window.setAuthMode = function(next) {
+  window.authMode = next;
+  const login = document.getElementById('showLogin');
+  const signup = document.getElementById('showSignup');
+  const submit = document.getElementById('authSubmit');
+  const password = document.getElementById('password');
+  if (login) login.classList.toggle('active', next === 'login');
+  if (signup) signup.classList.toggle('active', next === 'signup');
+  if (submit) submit.textContent = next === 'login' ? 'Sign in' : 'Create account';
+  if (password) password.autocomplete = next === 'login' ? 'current-password' : 'new-password';
+  const msg = document.getElementById('authMessage');
+  if (msg) { msg.textContent = ''; msg.classList.add('hidden'); msg.classList.remove('error'); }
+};
+</script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const SUPABASE_URL = 'https://xvmzdrkdqzqkwuukqgfe.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Vxdc_T-t_ET1tFflDsXiSw_yGzcBkW8';
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-let mode = 'login', students = [], fees = [], attendance = [], expenses = [], editingExpenseId = null;
+let students = [], fees = [], attendance = [], expenses = [], editingExpenseId = null;
 const $ = id => document.getElementById(id);
 const today = new Date().toISOString().slice(0,10);
 $('feeDate').value = today; $('attendanceDate').value = today; $('expenseDate').value = today;
 const money = n => '₹' + Number(n || 0).toLocaleString('en-IN',{maximumFractionDigits:2});
 function message(id, text, error=false){const el=$(id);el.textContent=text;el.classList.remove('hidden','error');if(error)el.classList.add('error')}
 function clearMessage(id){$(id).textContent='';$(id).classList.add('hidden')}
-function setMode(next){mode=next;$('showLogin').classList.toggle('active',mode==='login');$('showSignup').classList.toggle('active',mode==='signup');$('authSubmit').textContent=mode==='login'?'Sign in':'Create account';$('password').autocomplete=mode==='login'?'current-password':'new-password';clearMessage('authMessage')}
+function setMode(next){window.setAuthMode(next)}
 $('forgotPassword').onclick=async()=>{clearMessage('authMessage');const email=$('email').value.trim();if(!email){message('authMessage','Enter your account email address first.',true);$('email').focus();return}try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});if(error)throw error;message('authMessage','If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.')}catch(err){message('authMessage',err.message||'Could not send reset email. Please try again.',true)}};
 $('resetPasswordForm').onsubmit=async e=>{e.preventDefault();const password=$('newPassword').value;if(password.length<8){message('authMessage','Use at least 8 characters.',true);return}try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;$('resetPasswordForm').classList.add('hidden');$('password').value='';message('authMessage','Password updated. You can now continue using Smart Tuition Manager.');}catch(err){message('authMessage',err.message||'Could not update password. Open the newest reset email link and try again.',true)}};
 supabase.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('resetPasswordForm').classList.remove('hidden');$('newPassword').focus()}});
 $('showLogin').onclick=()=>setMode('login');$('showSignup').onclick=()=>setMode('signup');
 function showApp(user){$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('signedInAs').textContent='Signed in as '+user.email}
 function showAuth(){$('appPanel').classList.add('hidden');$('authPanel').classList.remove('hidden')}
-$('authForm').onsubmit=async e=>{e.preventDefault();clearMessage('authMessage');const email=$('email').value.trim(),password=$('password').value;$('authSubmit').disabled=true;try{if(mode==='signup'){const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;if(data.session){showApp(data.user);await loadData()}else message('authMessage','Account created. Check your email for the confirmation link, then return here to sign in.')}else{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;showApp(data.user);await loadData()}}catch(err){message('authMessage',err.message||'Unable to continue. Please try again.',true)}finally{$('authSubmit').disabled=false}};
+$('authForm').onsubmit=async e=>{e.preventDefault();clearMessage('authMessage');const email=$('email').value.trim(),password=$('password').value;$('authSubmit').disabled=true;try{if(window.authMode==='signup'){const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;if(data.session){showApp(data.user);await loadData()}else message('authMessage','Account created. Check your email for the confirmation link, then return here to sign in.')}else{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;showApp(data.user);await loadData()}}catch(err){message('authMessage',err.message||'Unable to continue. Please try again.',true)}finally{$('authSubmit').disabled=false}};
 $('logoutBtn').onclick=async()=>{await supabase.auth.signOut();students=[];fees=[];attendance=[];showAuth()};
 function addCell(row,value){const td=document.createElement('td');td.textContent=value??'';row.appendChild(td);return td}
 function escapeHtml(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
