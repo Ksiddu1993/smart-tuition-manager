@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A simple tuition student, attendance and fee tracking demo.">
+<title>Smart Tuition Manager</title>
+<style>
+:root{--navy:#14243d;--blue:#315bd8;--bg:#f4f7fb;--ink:#18243a;--muted:#68758b;--line:#e2e8f0;--green:#087b57;--red:#b93838;--amber:#9a6500}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 20px}.wrap{max-width:1120px;margin:auto}.brand{font-weight:800;font-size:20px}.sub{color:#c9d5e9;font-size:13px;margin-top:3px}
+main{padding:24px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:27px;margin:0 0 5px}.muted{color:var(--muted);font-size:13px}
+button,input,select{font:inherit}button{border:0;border-radius:10px;background:var(--blue);color:white;padding:10px 14px;font-weight:650;cursor:pointer}button.secondary{background:#eaf0ff;color:#2349b8}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:7px 10px;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 5px 20px rgba(24,45,80,.035)}
+.card small{display:block;color:var(--muted);margin-bottom:8px}.card strong{font-size:25px}.card .hint{font-size:11px;color:var(--muted);margin-top:5px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}.tab{background:#e9eef7;color:#41516b}.tab.active{background:var(--navy);color:#fff}
+.panel h2{font-size:18px;margin:0 0 14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:150px}.field label{font-size:12px;font-weight:700;color:#4a5870}.field input,.field select{border:1px solid #ccd6e4;border-radius:9px;padding:10px;background:white;color:var(--ink);min-width:0}
+.tablewrap{overflow:auto;margin-top:14px}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;font-weight:700}.paid,.present{background:#e7f7f0;color:var(--green)}.pending,.absent{background:#fff1e7;color:#a34d12}.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
+.notice{margin-top:16px;background:#fff8e8;border:1px solid #f2dfae;color:#70520d;padding:13px;border-radius:12px;font-size:12px;line-height:1.55}
+.hidden{display:none}.actions{display:flex;gap:6px;flex-wrap:wrap}.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}main{padding:18px 12px 35px}.card{padding:13px}.card strong{font-size:21px}}
+@media(max-width:420px){.cards{gap:8px}.field{min-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">Smart Tuition Manager</div><div class="sub">Simple student, attendance and fee tracking</div></div></header>
+<main class="wrap">
+ <div class="top"><div><h1>Tuition dashboard</h1><div class="muted">A simple starter app for independent tutors and small classes.</div></div><button id="exportBtn" class="secondary">Export data (CSV)</button></div>
+ <section class="cards">
+  <div class="card"><small>Total students</small><strong id="totalStudents">0</strong><div class="hint">Active student records</div></div>
+  <div class="card"><small>Fees collected</small><strong id="collected">₹0</strong><div class="hint">Payments recorded here</div></div>
+  <div class="card"><small>Fees pending</small><strong id="pending">₹0</strong><div class="hint">Current month estimate</div></div>
+  <div class="card"><small>Attendance today</small><strong id="attendance">0 / 0</strong><div class="hint">Present / marked</div></div>
+ </section>
+ <nav class="tabs">
+  <button class="tab active" data-tab="students">Students</button>
+  <button class="tab" data-tab="attendanceTab">Attendance</button>
+  <button class="tab" data-tab="fees">Fee payments</button>
+ </nav>
+ <section id="students" class="panel">
+  <h2>Add a student</h2>
+  <form id="studentForm" class="row">
+   <div class="field"><label for="studentName">Student name</label><input id="studentName" required maxlength="70" placeholder="e.g. Ananya Rao"></div>
+   <div class="field"><label for="studentClass">Class / batch</label><input id="studentClass" maxlength="40" placeholder="e.g. Class 8"></div>
+   <div class="field"><label for="studentFee">Monthly fee (₹)</label><input id="studentFee" type="number" min="0" max="1000000" step="1" required value="1000"></div>
+   <button type="submit">Add student</button>
+  </form>
+  <div class="tablewrap"><table><thead><tr><th>Student</th><th>Class / batch</th><th>Monthly fee</th><th>Actions</th></tr></thead><tbody id="studentRows"></tbody></table><div id="studentEmpty" class="empty">No students yet. Add your first student above.</div></div>
+ </section>
+ <section id="attendanceTab" class="panel hidden">
+  <h2>Mark attendance</h2>
+  <div class="row">
+   <div class="field"><label for="attendanceDate">Date</label><input id="attendanceDate" type="date"></div>
+   <div class="field"><label for="attendanceStudent">Student</label><select id="attendanceStudent"></select></div>
+   <div class="field"><label for="attendanceStatus">Status</label><select id="attendanceStatus"><option>Present</option><option>Absent</option></select></div>
+   <button id="markAttendance">Save attendance</button>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Student</th><th>Status</th><th>Action</th></tr></thead><tbody id="attendanceRows"></tbody></table><div id="attendanceEmpty" class="empty">No attendance recorded yet.</div></div>
+ </section>
+ <section id="fees" class="panel hidden">
+  <h2>Record a fee payment</h2>
+  <div class="row">
+   <div class="field"><label for="feeStudent">Student</label><select id="feeStudent"></select></div>
+   <div class="field"><label for="feeAmount">Amount received (₹)</label><input id="feeAmount" type="number" min="1" max="10000000" step="1" placeholder="1000"></div>
+   <div class="field"><label for="feeMonth">For month</label><input id="feeMonth" type="month"></div>
+   <button id="recordFee">Record payment</button>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>Payment date</th><th>Student</th><th>For month</th><th>Amount</th><th>Action</th></tr></thead><tbody id="feeRows"></tbody></table><div id="feeEmpty" class="empty">No fee payments recorded yet.</div></div>
+ </section>
+ <div class="notice"><b>Prototype and privacy note:</b> This starter version saves data only in this browser on this device. It does not sync between devices and has no login, backup or cloud database. Use fictional test data only for now. Before using real student information or selling this service, we must add secure authentication, server-side storage, backups, access controls and a privacy notice.</div>
+ <div class="footer">Smart Tuition Manager · Demo version · Keep a separate backup of important records</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+let students=[],attendance=[],payments=[];
+try{students=JSON.parse(localStorage.getItem('stm_students')||'[]');attendance=JSON.parse(localStorage.getItem('stm_attendance')||'[]');payments=JSON.parse(localStorage.getItem('stm_payments')||'[]')}catch(e){students=[];attendance=[];payments=[]}
+const save=()=>{localStorage.setItem('stm_students',JSON.stringify(students));localStorage.setItem('stm_attendance',JSON.stringify(attendance));localStorage.setItem('stm_payments',JSON.stringify(payments));render()};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+ $('totalStudents').textContent=students.length;
+ const collected=payments.reduce((s,p)=>s+Number(p.amount),0);
+ const expected=students.reduce((s,x)=>s+Number(x.fee||0),0);
+ const paidThis=payments.filter(p=>p.month===monthNow()).reduce((s,p)=>s+Number(p.amount),0);
+ $('collected').textContent=money(collected);$('pending').textContent=money(Math.max(0,expected-paidThis));
+ const marked=attendance.filter(a=>a.date===today());$('attendance').textContent=marked.filter(a=>a.status==='Present').length+' / '+marked.length;
+ $('studentRows').innerHTML=students.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.group||'—')}</td><td>${money(s.fee)}</td><td><button class="small danger" data-delete-student="${s.id}">Delete</button></td></tr>`).join('');
+ $('studentEmpty').classList.toggle('hidden',students.length>0);
+ const options=students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+ $('attendanceStudent').innerHTML=options||'<option value="">Add a student first</option>';$('feeStudent').innerHTML=options||'<option value="">Add a student first</option>';
+ $('attendanceRows').innerHTML=attendance.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(a=>{const s=students.find(x=>x.id===a.studentId);return `<tr><td>${esc(a.date)}</td><td>${esc(s?s.name:'Deleted student')}</td><td><span class="pill ${a.status==='Present'?'present':'absent'}">${a.status}</span></td><td><button class="small danger" data-delete-att="${a.id}">Delete</button></td></tr>`}).join('');
+ $('attendanceEmpty').classList.toggle('hidden',attendance.length>0);
+ $('feeRows').innerHTML=payments.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>{const s=students.find(x=>x.id===p.studentId);return `<tr><td>${esc(p.date)}</td><td>${esc(s?s.name:'Deleted student')}</td><td>${esc(p.month)}</td><td>${money(p.amount)}</td><td><button class="small danger" data-delete-fee="${p.id}">Delete</button></td></tr>`}).join('');
+ $('feeEmpty').classList.toggle('hidden',payments.length>0);
+}
+$('studentForm').addEventListener('submit',e=>{e.preventDefault();students.push({id:crypto.randomUUID(),name:$('studentName').value.trim(),group:$('studentClass').value.trim(),fee:Number($('studentFee').value)});e.target.reset();$('studentFee').value=1000;save()});
+$('markAttendance').addEventListener('click',()=>{const studentId=$('attendanceStudent').value;if(!studentId)return alert('Add a student first.');const date=$('attendanceDate').value;if(!date)return alert('Choose a date.');const entry={id:crypto.randomUUID(),studentId,date,status:$('attendanceStatus').value};const idx=attendance.findIndex(a=>a.studentId===studentId&&a.date===date);if(idx>=0){if(!confirm('Attendance already exists for this student and date. Replace it?'))return;attendance[idx]=entry}else attendance.push(entry);save()});
+$('recordFee').addEventListener('click',()=>{const studentId=$('feeStudent').value,amount=Number($('feeAmount').value),month=$('feeMonth').value;if(!studentId)return alert('Add a student first.');if(!(amount>0))return alert('Enter a valid payment amount.');if(!month)return alert('Choose the month.');payments.push({id:crypto.randomUUID(),studentId,amount,month,date:today()});$('feeAmount').value='';save()});
+document.addEventListener('click',e=>{const t=e.target;if(t.dataset.deleteStudent){if(confirm('Delete this student? Related attendance and fee entries will remain but show as deleted student.')){students=students.filter(s=>s.id!==t.dataset.deleteStudent);save()}}if(t.dataset.deleteAtt){attendance=attendance.filter(a=>a.id!==t.dataset.deleteAtt);save()}if(t.dataset.deleteFee){payments=payments.filter(p=>p.id!==t.dataset.deleteFee);save()}});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['students','attendanceTab','fees'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))}));
+$('exportBtn').addEventListener('click',()=>{const lines=[['type','date','student','class','month','status','amount']];students.forEach(s=>lines.push(['student','','"'+s.name.replaceAll('"','""')+'"','"'+(s.group||'').replaceAll('"','""')+'"','','',s.fee]));attendance.forEach(a=>{const s=students.find(x=>x.id===a.studentId);lines.push(['attendance',a.date,s?s.name:'Deleted student','','',a.status,''])});payments.forEach(p=>{const s=students.find(x=>x.id===p.studentId);lines.push(['fee',p.date,s?s.name:'Deleted student','',p.month,'',p.amount])});const csv=lines.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='smart-tuition-manager-data.csv';a.click();URL.revokeObjectURL(a.href)});
+$('attendanceDate').value=today();$('feeMonth').value=monthNow();render();
+</script>
+</body>
+</html>
