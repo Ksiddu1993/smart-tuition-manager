@@ -17,7 +17,7 @@
 <h2>Welcome</h2><p class="muted">Create your tutor account or sign in to access your private records.</p>
 <div class="tabs"><button id="showLogin" class="active" type="button">Sign in</button><button id="showSignup" class="secondary" type="button">Create account</button></div>
 <form id="authForm"><label>Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"><label>Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button id="authSubmit">Sign in</button></form>
-<div id="authMessage" class="message hidden" role="status"></div>
+<p><button id="forgotPassword" class="secondary" type="button" style="width:auto">Forgot password?</button></p><form id="resetPasswordForm" class="hidden"><h3>Choose a new password</h3><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button type="submit">Update password</button></form><div id="authMessage" class="message hidden" role="status"></div>
 <p class="muted">Your data is private to your account. Use a strong password and keep it confidential.</p>
 </section>
 <section id="appPanel" class="hidden">
@@ -57,6 +57,9 @@ const money = n => '₹' + Number(n || 0).toLocaleString('en-IN',{maximumFractio
 function message(id, text, error=false){const el=$(id);el.textContent=text;el.classList.remove('hidden','error');if(error)el.classList.add('error')}
 function clearMessage(id){$(id).textContent='';$(id).classList.add('hidden')}
 function setMode(next){mode=next;$('showLogin').classList.toggle('active',mode==='login');$('showSignup').classList.toggle('active',mode==='signup');$('authSubmit').textContent=mode==='login'?'Sign in':'Create account';$('password').autocomplete=mode==='login'?'current-password':'new-password';clearMessage('authMessage')}
+$('forgotPassword').onclick=async()=>{clearMessage('authMessage');const email=$('email').value.trim();if(!email){message('authMessage','Enter your account email address first.',true);$('email').focus();return}try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});if(error)throw error;message('authMessage','If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.')}catch(err){message('authMessage',err.message||'Could not send reset email. Please try again.',true)}};
+$('resetPasswordForm').onsubmit=async e=>{e.preventDefault();const password=$('newPassword').value;if(password.length<8){message('authMessage','Use at least 8 characters.',true);return}try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;$('resetPasswordForm').classList.add('hidden');$('password').value='';message('authMessage','Password updated. You can now continue using Smart Tuition Manager.');}catch(err){message('authMessage',err.message||'Could not update password. Open the newest reset email link and try again.',true)}};
+supabase.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('resetPasswordForm').classList.remove('hidden');$('newPassword').focus()}});
 $('showLogin').onclick=()=>setMode('login');$('showSignup').onclick=()=>setMode('signup');
 function showApp(user){$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('signedInAs').textContent='Signed in as '+user.email}
 function showAuth(){$('appPanel').classList.add('hidden');$('authPanel').classList.remove('hidden')}
