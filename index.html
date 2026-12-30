@@ -100,7 +100,7 @@ if (installAppButton) {
 window.addEventListener('appinstalled', () => {
   if (installAppButton) installAppButton.hidden = true;
 });
-</script>
+<\/script>
 </body></html>';win.document.open();win.document.write(content);win.document.close();win.focus();win.print()}
 function addEmpty(tbody,cols,text){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=cols;td.className='empty';td.textContent=text;tr.appendChild(td);tbody.appendChild(tr)}
 function fillSelect(id){const sel=$(id);sel.replaceChildren();if(!students.length){const o=document.createElement('option');o.value='';o.textContent='Add a student first';sel.appendChild(o);return}for(const s of students){const o=document.createElement('option');o.value=s.id;o.textContent=s.full_name;sel.appendChild(o)}}
