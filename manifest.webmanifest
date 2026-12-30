@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Smart Tuition Manager",
+  "short_name": "Smart Tuition",
+  "description": "Manage tuition students, attendance, fee payments and expenses.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f6fb",
+  "theme_color": "#15284b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
